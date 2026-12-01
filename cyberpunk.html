@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contesta · Bilingual AI phone host for restaurants</title>
+<meta name="description" content="Contesta answers your restaurant's phone in English and Spanish, takes to-go orders, and texts them to your kitchen. Never miss another order.">
+<meta property="og:title" content="Contesta · Never miss another to-go order">
+<meta property="og:description" content="A bilingual AI phone host for independent restaurants. Answers every call, takes the order, texts your kitchen.">
+<meta name="theme-color" content="#06050A">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='6' fill='%2306050A'/%3E%3Cpath d='M12 22c0-5 4-9 9-9h1' stroke='%23FF2E88' stroke-width='3.4' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='21' cy='22' r='2.6' fill='%2300F0FF'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+ --bg:#06050A;--bg2:#0B0913;--bg3:#110D1C;--panel:rgba(20,15,34,.66);
+ --pink:#FF2E88;--pink-d:#D9156C;--cyan:#00F0FF;--lime:#C8FF2E;--violet:#8B5CFF;
+ --txt:#EEEAF8;--mut:#A29BBB;--mut2:#7C7596;--line:rgba(0,240,255,.16);--line2:rgba(255,46,136,.22);
+ --mono:'JetBrains Mono',ui-monospace,monospace;--disp:'Chakra Petch',sans-serif;
+ --glow-p:0 0 24px rgba(255,46,136,.55),0 0 2px rgba(255,46,136,.9);
+ --glow-c:0 0 22px rgba(0,240,255,.45),0 0 2px rgba(0,240,255,.9);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--txt);-webkit-font-smoothing:antialiased;line-height:1.55;overflow-x:hidden}
+/* ambient layers */
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:
+ radial-gradient(900px 600px at 85% -10%,rgba(139,92,255,.18),transparent 60%),
+ radial-gradient(700px 500px at -10% 30%,rgba(255,46,136,.10),transparent 60%),
+ radial-gradient(800px 600px at 110% 80%,rgba(0,240,255,.08),transparent 60%)}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:200;background:repeating-linear-gradient(180deg,rgba(255,255,255,.022) 0 1px,transparent 1px 3px);mix-blend-mode:overlay}
+nav,header,section,footer{position:relative;z-index:1}
+a{color:inherit}
+::selection{background:var(--pink);color:#fff}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.h{font-family:var(--disp);font-weight:700;text-transform:uppercase;letter-spacing:-.01em;line-height:.95}
+.mono{font-family:var(--mono)}
+/* HUD frame: thin border plus neon corner brackets */
+.hud{position:relative;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(10px)}
+.hud:before{content:"";position:absolute;inset:-1px;pointer-events:none;--c:var(--cyan);background:
+ linear-gradient(var(--c),var(--c)) top left/16px 2px no-repeat,linear-gradient(var(--c),var(--c)) top left/2px 16px no-repeat,
+ linear-gradient(var(--c),var(--c)) bottom right/16px 2px no-repeat,linear-gradient(var(--c),var(--c)) bottom right/2px 16px no-repeat}
+.hud.p:before{--c:var(--pink)}.hud.l:before{--c:var(--lime)}
+/* buttons */
+.btn{position:relative;display:inline-flex;align-items:center;gap:10px;font:600 14px var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:17px 26px;text-decoration:none;border:0;cursor:pointer;transition:transform .15s ease,box-shadow .2s,background .2s,color .2s;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px))}
+.btn:hover{transform:translateY(-2px)}
+.btn-red{background:var(--pink);color:#fff;text-shadow:0 0 10px rgba(255,255,255,.5)}
+.btn-red:hover{background:#ff4a99}
+.btn-ghost{background:rgba(0,240,255,.06);color:var(--cyan);box-shadow:inset 0 0 0 1px var(--cyan)}
+.btn-ghost:hover{background:rgba(0,240,255,.14)}
+.glowwrap{display:inline-flex;filter:drop-shadow(0 0 14px rgba(255,46,136,.55))}
+.pill{display:inline-flex;align-items:center;gap:8px;font:600 11.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;padding:7px 12px;border:1px solid currentColor}
+.pill.c{color:var(--cyan);background:rgba(0,240,255,.07)}
+.pill.p{color:var(--pink);background:rgba(255,46,136,.08)}
+.pill.l{color:var(--lime);background:rgba(200,255,46,.07)}
+/* nav */
+nav{position:sticky;top:0;z-index:50;background:rgba(6,5,10,.72);backdrop-filter:saturate(1.6) blur(16px);border-bottom:1px solid var(--line)}
+nav:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--pink),var(--cyan),transparent);opacity:.7}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:72px}
+.logo{display:flex;align-items:center;gap:11px;font:700 22px var(--disp);letter-spacing:.06em;text-transform:uppercase;text-decoration:none}
+.logo svg{filter:drop-shadow(0 0 8px rgba(255,46,136,.6))}
+nav ul{display:flex;gap:30px;list-style:none;font:500 13px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+nav ul a{text-decoration:none;color:var(--mut);transition:color .15s,text-shadow .15s}
+nav ul a:hover{color:var(--cyan);text-shadow:var(--glow-c)}
+nav .btn{padding:12px 18px;font-size:12.5px}
+/* hero */
+.hero{padding:84px 0 110px;overflow:hidden}
+.hero:before{content:"";position:absolute;left:-20%;right:-20%;bottom:-2px;height:58%;pointer-events:none;
+ background:linear-gradient(rgba(0,240,255,.22) 1px,transparent 1px) 0 0/100% 46px,linear-gradient(90deg,rgba(0,240,255,.22) 1px,transparent 1px) 0 0/46px 100%;
+ transform:perspective(520px) rotateX(62deg);transform-origin:bottom;-webkit-mask-image:linear-gradient(transparent,#000 70%);mask-image:linear-gradient(transparent,#000 70%);animation:grid 3s linear infinite}
+@keyframes grid{to{background-position:0 46px,0 0}}
+.hero .wrap{position:relative;display:grid;grid-template-columns:1.08fr .92fr;gap:56px;align-items:center}
+.hero h1{font-size:clamp(46px,6.6vw,92px);margin:24px 0 26px;text-shadow:0 0 40px rgba(139,92,255,.35)}
+.hero h1 span{display:inline-block;color:var(--pink);text-shadow:var(--glow-p);animation:glitch 6s infinite steps(1)}
+@keyframes glitch{0%,92%,100%{transform:none;text-shadow:var(--glow-p)}93%{transform:translate(3px,-1px) skewX(-6deg);text-shadow:-3px 0 var(--cyan),3px 0 var(--lime)}94%{transform:translate(-3px,1px);text-shadow:3px 0 var(--cyan),-3px 0 var(--pink)}95%{transform:translate(1px,0) skewX(4deg);text-shadow:-2px 0 var(--lime)}}
+.hero p.lead{font-size:19px;color:var(--mut);max-width:540px}
+.hero .ctas{display:flex;gap:14px;margin-top:36px;flex-wrap:wrap}
+.trust{display:flex;gap:24px;margin-top:36px;font:500 12.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mut);flex-wrap:wrap}
+.trust b{color:var(--lime);text-shadow:0 0 10px rgba(200,255,46,.6)}
+/* phone mock */
+.phone{position:relative;width:340px;height:690px;margin:0 auto;border-radius:50px;background:#0a0812;padding:13px;
+ box-shadow:0 0 0 1px rgba(0,240,255,.5),0 0 40px rgba(0,240,255,.25),0 0 120px -10px rgba(255,46,136,.35),0 60px 120px -30px #000}
+.screen{position:relative;height:100%;border-radius:38px;overflow:hidden;background:
+ linear-gradient(180deg,rgba(139,92,255,.12),transparent 40%),linear-gradient(180deg,#0f0b1a,#07060c);color:var(--txt);display:flex;flex-direction:column}
+.screen:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(0,240,255,.035) 0 1px,transparent 1px 4px)}
+.notch{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:110px;height:30px;border-radius:20px;background:#000;z-index:3}
+.callhead{padding:58px 22px 16px;text-align:center;border-bottom:1px solid var(--line)}
+.callhead small{font:600 10.5px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--cyan)}
+.callhead h4{font:700 21px var(--disp);letter-spacing:.02em;margin-top:6px}
+.callhead .live{display:inline-flex;align-items:center;gap:7px;font:600 12px var(--mono);color:var(--lime);margin-top:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 0 rgba(200,255,46,.6);animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(200,255,46,.6)}70%{box-shadow:0 0 0 10px rgba(200,255,46,0)}100%{box-shadow:0 0 0 0 rgba(200,255,46,0)}}
+.bars{display:flex;gap:3px;justify-content:center;height:26px;align-items:center;margin-top:12px}
+.bars i{width:4px;background:linear-gradient(var(--pink),var(--cyan));box-shadow:0 0 8px rgba(255,46,136,.6);animation:eq 1s infinite ease-in-out}
+@keyframes eq{0%,100%{height:5px}50%{height:24px}}
+.chat{flex:1;padding:16px 16px 12px;display:flex;flex-direction:column;gap:10px;overflow:hidden;justify-content:flex-end}
+.b{max-width:84%;padding:10px 13px;font:500 13.5px/1.4 Inter;opacity:0;transform:translateY(8px);animation:in .4s forwards}
+.b.c{align-self:flex-start;background:rgba(0,240,255,.07);border:1px solid rgba(0,240,255,.25);border-left:2px solid var(--cyan)}
+.b.s{align-self:flex-end;background:rgba(255,46,136,.16);border:1px solid rgba(255,46,136,.45);border-right:2px solid var(--pink)}
+.b em{display:block;font:600 9.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;opacity:.7;font-style:normal;margin-bottom:3px}
+.ticket{margin:4px 0 0;align-self:stretch;background:rgba(200,255,46,.06);border:1px dashed rgba(200,255,46,.6);color:var(--txt);padding:12px 14px;font:500 12px/1.5 var(--mono);opacity:0;animation:in .5s forwards;box-shadow:0 0 30px rgba(200,255,46,.12)}
+.ticket b{display:flex;justify-content:space-between;font:700 12px var(--mono);color:var(--lime);letter-spacing:.06em}
+@keyframes in{to{opacity:1;transform:none}}
+.float{position:absolute;padding:13px 16px;font:600 13px Inter;display:flex;gap:12px;align-items:center}
+.float .ic{width:38px;height:38px;display:grid;place-items:center;font:700 13px var(--mono);border:1px solid currentColor}
+.float span{font-weight:500;color:var(--mut)}
+.f1{left:-40px;top:120px}.f2{right:-30px;top:330px}
+.float.hud{background:rgba(11,9,19,.9)}
+/* sections */
+section{padding:120px 0}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font:600 12px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--pink)}
+.eyebrow:before{content:"";width:22px;height:1px;background:currentColor;box-shadow:0 0 8px currentColor}
+.sec-h{font-size:clamp(38px,4.8vw,66px);margin:16px 0 18px}
+.sec-p{font-size:18px;color:var(--mut);max-width:640px}
+.dark{background:linear-gradient(180deg,var(--bg2),var(--bg))}
+.dark:before,.dark:after{content:"";position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--line2),transparent)}
+.dark:before{top:0}.dark:after{bottom:0}
+/* problem band */
+.band{padding:0;min-height:580px;display:flex;align-items:center;overflow:hidden;border-block:1px solid var(--line)}
+.band .bg{position:absolute;inset:0;background:url(img/kitchen.webp) center/cover}
+.band .bg:before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,var(--violet),var(--pink) 55%,var(--cyan));mix-blend-mode:color;opacity:.85}
+.band .bg:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(6,5,10,.97) 0%,rgba(6,5,10,.86) 45%,rgba(6,5,10,.25) 100%)}
+.band .wrap{position:relative;padding:120px 24px;width:100%}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:50px;max-width:880px}
+.stat{padding:22px 22px 24px}
+.stat .n{font-family:var(--disp);font-weight:700;font-size:54px;color:var(--lime);line-height:1;text-shadow:0 0 22px rgba(200,255,46,.45)}
+.stat p{color:var(--mut);margin-top:10px;font-size:14.5px}
+/* demos */
+.demos{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:54px}
+.demo{padding:28px;display:flex;flex-direction:column;gap:14px;transition:transform .25s,box-shadow .25s,border-color .25s}
+.demo:hover{transform:translateY(-4px);border-color:rgba(255,46,136,.5);box-shadow:0 0 0 1px rgba(255,46,136,.2),0 30px 60px -30px rgba(255,46,136,.45)}
+.demo .tag{align-self:flex-start}
+.demo h3{font:700 23px var(--disp);letter-spacing:.01em}
+.demo p{color:var(--mut);font-size:15px}
+.play{display:flex;align-items:center;gap:14px;margin-top:auto;background:rgba(0,0,0,.35);border:1px solid var(--line);padding:12px 14px}
+.play button{flex:none;width:48px;height:48px;border:1px solid var(--pink);background:rgba(255,46,136,.14);color:var(--pink);font-size:16px;cursor:pointer;box-shadow:var(--glow-p);transition:background .15s,color .15s;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,9px 100%,0 calc(100% - 9px))}
+.play button:hover{background:var(--pink);color:#fff}
+.play .prog{flex:1;height:4px;background:rgba(255,255,255,.08);overflow:hidden}
+.play .prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pink),var(--cyan));box-shadow:0 0 10px var(--pink)}
+.play span{font:600 12px var(--mono);color:var(--mut);min-width:38px;text-align:right}
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:54px}
+.step{padding:34px}
+.step .num{font:700 15px var(--mono);letter-spacing:.2em;color:var(--cyan);text-shadow:var(--glow-c)}
+.step .num:after{content:"";display:block;width:100%;height:1px;margin-top:18px;background:linear-gradient(90deg,var(--cyan),transparent)}
+.step h3{font:700 23px var(--disp);margin:22px 0 8px}
+.step p{color:var(--mut);font-size:15.5px}
+/* features */
+.feat{display:grid;grid-template-columns:repeat(2,1fr);gap:22px;margin-top:54px}
+.fc{padding:30px;display:flex;gap:20px;transition:border-color .25s}
+.fc:hover{border-color:rgba(0,240,255,.4)}
+.fc .ic{flex:none;width:58px;height:58px;display:grid;place-items:center;font:700 11px var(--mono);letter-spacing:.08em;border:1px solid currentColor;text-shadow:0 0 8px currentColor;box-shadow:inset 0 0 18px -6px currentColor}
+.fc .ic.p{color:var(--pink)}.fc .ic.c{color:var(--cyan)}.fc .ic.l{color:var(--lime)}.fc .ic.v{color:var(--violet)}
+.fc h3{font:700 21px var(--disp);margin-bottom:6px}
+.fc p{color:var(--mut);font-size:15px}
+/* roi */
+#roi{background:linear-gradient(180deg,var(--bg),var(--bg3) 50%,var(--bg))}
+.roi{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:50px;align-items:stretch}
+.roi .card{padding:38px}
+.roi label{display:flex;justify-content:space-between;align-items:baseline;font:600 13px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:26px 0 12px}
+.roi label:first-child{margin-top:0}
+.roi label b{color:var(--cyan);font:700 22px var(--disp);text-shadow:var(--glow-c)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;background:linear-gradient(90deg,var(--pink),var(--cyan));outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;background:var(--bg);border:2px solid var(--cyan);box-shadow:var(--glow-c);transform:rotate(45deg)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;background:var(--bg);border:2px solid var(--cyan);box-shadow:var(--glow-c);border-radius:0;transform:rotate(45deg)}
+input[type=range]:focus-visible::-webkit-slider-thumb{background:var(--cyan)}
+.roi .out{padding:38px;display:flex;flex-direction:column;justify-content:center;background:linear-gradient(160deg,rgba(255,46,136,.12),rgba(20,15,34,.7) 60%)}
+.roi .big{font-family:var(--disp);font-weight:700;font-size:clamp(58px,7.4vw,100px);color:var(--lime);line-height:1;margin:14px 0 10px;text-shadow:0 0 34px rgba(200,255,46,.45)}
+.roi .out p{color:var(--mut)}
+.roi .net{margin-top:24px;padding-top:22px;border-top:1px dashed var(--line2);font:600 14px var(--mono);letter-spacing:.04em}
+.roi .net b{color:var(--cyan);font-size:18px;text-shadow:var(--glow-c)}
+/* pricing */
+.price{display:grid;grid-template-columns:1.1fr .9fr;gap:28px;margin-top:50px}
+.pcard{padding:46px;overflow:hidden;background:linear-gradient(150deg,rgba(139,92,255,.2),rgba(20,15,34,.8) 50%,rgba(255,46,136,.12));border-color:rgba(255,46,136,.35)}
+.pcard:after{content:"";position:absolute;right:-90px;top:-90px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(255,46,136,.35),transparent 70%);pointer-events:none}
+.pcard .amt{font:700 96px var(--disp);line-height:1;margin:18px 0 6px;text-shadow:0 0 30px rgba(255,46,136,.4)}
+.pcard .amt small{font:500 18px var(--mono);color:var(--mut)}
+.pcard .note{color:var(--mut)}.pcard .note b{color:var(--lime)}
+.pcard ul{list-style:none;margin:30px 0 36px;display:grid;gap:13px}
+.pcard li{display:flex;gap:12px;font:500 16px Inter}
+.pcard li:before{content:"▸";flex:none;color:var(--cyan);text-shadow:var(--glow-c);font:700 14px var(--mono);line-height:1.6}
+.pside{display:grid;gap:22px}
+.pside .box{padding:30px}
+.pside h4{font:700 20px var(--disp);margin-bottom:6px}
+.pside p{color:var(--mut);font-size:15px}
+/* faq */
+.faq{max-width:860px;margin:44px auto 0}
+details{border-bottom:1px solid var(--line);padding:24px 4px;transition:background .2s}
+details[open]{background:linear-gradient(90deg,rgba(0,240,255,.05),transparent)}
+summary{font:600 19px var(--disp);letter-spacing:.01em;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:20px;padding-left:4px}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font:400 26px var(--mono);line-height:.9;color:var(--pink);text-shadow:var(--glow-p);transition:transform .2s}
+details[open] summary:after{transform:rotate(45deg)}
+details p{margin-top:12px;color:var(--mut);font-size:16px;max-width:760px;padding-left:4px}
+/* final */
+.final{overflow:hidden;text-align:center;border-top:1px solid var(--line)}
+.final .bg{position:absolute;inset:0;background:url(img/night.webp) center/cover}
+.final .bg:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,var(--cyan),var(--violet) 50%,var(--pink));mix-blend-mode:color;opacity:.8}
+.final .bg:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,rgba(6,5,10,.72),rgba(6,5,10,.96) 75%)}
+.final .wrap{position:relative}
+.term{font:600 clamp(16px,2.2vw,22px) var(--mono);color:var(--lime);text-shadow:0 0 12px rgba(200,255,46,.6);letter-spacing:.04em}
+.term:after{content:"_";animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.final h2{font-size:clamp(44px,6.2vw,88px);margin:20px 0 24px}
+.final h2 span{color:var(--cyan);text-shadow:var(--glow-c)}
+form.lead{margin:40px auto 0;max-width:720px;display:grid;grid-template-columns:1fr 1fr;gap:14px;text-align:left}
+form.lead input,form.lead select{width:100%;padding:17px 18px;border:1px solid var(--line);border-radius:0;background:rgba(6,5,10,.6);color:var(--txt);font:500 15px var(--mono);transition:border-color .15s,box-shadow .15s}
+form.lead input:focus,form.lead select:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan),0 0 22px rgba(0,240,255,.25)}
+form.lead input::placeholder{color:var(--mut2)}
+form.lead select option{color:#0B0913}
+form.lead .full{grid-column:1/-1}
+form.lead .glowwrap{display:flex}
+form.lead button{justify-content:center;width:100%}
+.fine{font:500 12px var(--mono);letter-spacing:.04em;color:var(--mut2);margin-top:18px}
+footer{background:#040307;color:var(--mut2);padding:44px 0;font:500 12.5px var(--mono);border-top:1px solid var(--line)}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:center}
+footer a:hover{color:var(--cyan)}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease,border-color .25s,box-shadow .25s}
+.reveal.on{opacity:1;transform:none}
+@media (max-width:960px){
+ .hero .wrap,.roi,.price{grid-template-columns:1fr}
+ .demos,.steps,.stats{grid-template-columns:1fr}
+ .feat{grid-template-columns:1fr}
+ nav ul{display:none}
+ .f1,.f2{display:none}
+ section{padding:84px 0}
+ form.lead{grid-template-columns:1fr}
+ .pcard{padding:32px}.pcard .amt{font-size:76px}
+}
+@media (max-width:400px){
+ .wrap{padding:0 16px}
+ .phone{transform:scale(.9);transform-origin:top center;margin-bottom:-68px}
+ nav .btn{padding:10px 12px;font-size:11px}
+ .fc{flex-direction:column}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}.b,.ticket{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+
+<nav><div class="wrap">
+ <a class="logo" href="#"><svg viewBox="0 0 40 40" width="36" height="36"><rect x="1" y="1" width="38" height="38" rx="6" fill="#0B0913" stroke="#FF2E88" stroke-width="1.5"/><path d="M12 22c0-5 4-9 9-9h1" stroke="#FF2E88" stroke-width="3.2" fill="none" stroke-linecap="round"/><path d="M16 22c0-2.8 2.2-5 5-5" stroke="#00F0FF" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="21" cy="22" r="2.6" fill="#EEEAF8"/><path d="M21 27v4" stroke="#EEEAF8" stroke-width="3" stroke-linecap="round"/></svg>Contesta</a>
+ <ul><li><a href="#demos">Hear it</a></li><li><a href="#how">How it works</a></li><li><a href="#roi">Calculator</a></li><li><a href="#pricing">Pricing</a></li><li><a href="#faq">FAQ</a></li></ul>
+ <span class="glowwrap"><a class="btn btn-red" href="#start">Try free · 14 days</a></span>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+ <div>
+  <span class="pill c">● English + Español · 24/7</span>
+  <h1 class="h">Never miss<br>another <span>to-go order.</span></h1>
+  <p class="lead">Contesta is the bilingual AI phone host for independent restaurants. It answers when your crew can't, takes the whole order, and texts it straight to your kitchen.</p>
+  <div class="ctas"><span class="glowwrap"><a class="btn btn-red" href="#demos">▶ Hear it take an order</a></span><a class="btn btn-ghost" href="#start">Start free trial</a></div>
+  <div class="trust"><span><b>✓</b> Keep your number</span><span><b>✓</b> Set up for you in 3 days</span><span><b>✓</b> Month-to-month</span></div>
+ </div>
+ <div style="position:relative">
+  <div class="phone"><div class="screen"><div class="notch"></div>
+   <div class="callhead"><small>Incoming · Taquería La Esperanza</small><h4>Sofía is on the line</h4><div class="live"><span class="dot"></span><span id="timer">00:00</span></div>
+    <div class="bars"><i style="animation-delay:0s"></i><i style="animation-delay:.2s"></i><i style="animation-delay:.4s"></i><i style="animation-delay:.1s"></i><i style="animation-delay:.3s"></i><i style="animation-delay:.5s"></i><i style="animation-delay:.15s"></i></div></div>
+   <div class="chat" id="chat"></div>
+  </div></div>
+  <div class="float hud l f1"><div class="ic" style="color:var(--lime)">OK</div><div>Order texted to kitchen<br><span>$24.50 · pickup 8:30</span></div></div>
+  <div class="float hud p f2"><div class="ic" style="color:var(--pink)">ES</div><div>Answered in Spanish<br><span>and switched back to English</span></div></div>
+ </div>
+</div></header>
+
+<section class="band"><div class="bg"></div><div class="wrap">
+ <span class="eyebrow" style="color:var(--lime)">The Friday-night problem</span>
+ <h2 class="h sec-h" style="max-width:760px">The phone rings. Nobody can grab it.</h2>
+ <p class="sec-p" style="color:#c9c2dc">Your crew is on the plancha and the register. Every unanswered call is a customer who orders somewhere else, or on an app that takes 30% of the ticket.</p>
+ <div class="stats">
+  <div class="stat hud l"><div class="n">$35</div><p>A typical to-go ticket that walks away with every missed call</p></div>
+  <div class="stat hud l"><div class="n">15–30%</div><p>Commission delivery apps take on orders you could have taken direct</p></div>
+  <div class="stat hud l"><div class="n">2 a.m.</div><p>Late callers still want catering. Contesta never closes</p></div>
+ </div>
+</div></section>
+
+<section id="demos"><div class="wrap">
+ <span class="eyebrow">Recorded demo calls</span>
+ <h2 class="h sec-h">Hear Sofía work.</h2>
+ <p class="sec-p">These are recordings of our demo agent taking calls for a sample taquería. The caller is an actor; every word Sofía says is generated live.</p>
+ <div class="demos">
+  <div class="demo hud p reveal"><span class="pill p tag">Español</span><h3>A to-go order, in Spanish</h3><p>Four al pastor, two asada with no onions, two horchatas. Read back, priced, sent to the kitchen.</p>
+   <div class="play" data-src="audio/demo_es_order.mp3"><button aria-label="Play">▶</button><div class="prog"><i></i></div><span>0:00</span></div></div>
+  <div class="demo hud reveal"><span class="pill c tag">English</span><h3>Pickup in 30 minutes</h3><p>Burritos, lengua tacos and a Mexican Coke. Name, time, total, done, without a human touching the phone.</p>
+   <div class="play" data-src="audio/demo_en_order.mp3"><button aria-label="Play">▶</button><div class="prog"><i></i></div><span>0:00</span></div></div>
+  <div class="demo hud l reveal"><span class="pill l tag">Catering</span><h3>A 60-person quinceañera</h3><p>A late-night catering request, captured with date and headcount and texted to the owner for a call-back.</p>
+   <div class="play" data-src="audio/demo_en_catering.mp3"><button aria-label="Play">▶</button><div class="prog"><i></i></div><span>0:00</span></div></div>
+ </div>
+</div></section>
+
+<section id="how" class="dark"><div class="wrap">
+ <span class="eyebrow" style="color:var(--cyan)">How it works</span>
+ <h2 class="h sec-h">Live in 3 days.<br>You don't touch a thing.</h2>
+ <p class="sec-p">No new phone number, no new hardware, no app for your staff to learn.</p>
+ <div class="steps">
+  <div class="step hud reveal"><div class="num">STEP_01</div><h3>Send us your menu</h3><p>A photo of the menu board is fine. We load your items, prices, hours, specials and how you handle catering.</p></div>
+  <div class="step hud reveal"><div class="num">STEP_02</div><h3>We test it with you</h3><p>You call it in English and Spanish and try to trip it up. We tune it until it sounds like your counter.</p></div>
+  <div class="step hud reveal"><div class="num">STEP_03</div><h3>Turn on forwarding</h3><p>Busy, no-answer and after-hours calls forward to Contesta. Orders arrive by text, on the kitchen tablet, or both.</p></div>
+ </div>
+</div></section>
+
+<section><div class="wrap">
+ <span class="eyebrow">What Sofía handles</span>
+ <h2 class="h sec-h">Everything your counter does on the phone.</h2>
+ <div class="feat">
+  <div class="fc hud reveal"><div class="ic p">ORD</div><div><h3>To-go orders, priced right</h3><p>Takes items, quantities and notes like "sin cebolla", prices them from your real menu, reads it back, and only sends it once the caller confirms.</p></div></div>
+  <div class="fc hud reveal"><div class="ic c">EN/ES</div><div><h3>English y español</h3><p>Answers in whatever language the caller speaks and switches mid-call. Warm, natural Mexican Spanish, with "usted" when it fits.</p></div></div>
+  <div class="fc hud reveal"><div class="ic l">CTR</div><div><h3>Catering leads, captured</h3><p>Date, headcount and menu go straight to your phone so you can call back and quote. No more lost quinceañera orders.</p></div></div>
+  <div class="fc hud reveal"><div class="ic v">FAQ</div><div><h3>The questions that eat your day</h3><p>Hours, address, parking, "¿tienen menudo hoy?". Answered from your info and never made up.</p></div></div>
+  <div class="fc hud reveal"><div class="ic p">HMN</div><div><h3>A human when it matters</h3><p>An upset caller or someone who wants a person? Sofía takes a message and texts you to call back.</p></div></div>
+  <div class="fc hud reveal"><div class="ic c">RPT</div><div><h3>A nightly recap by text</h3><p>Calls answered, orders taken and dollars captured, plus recordings of every call so you can hear exactly what happened.</p></div></div>
+ </div>
+</div></section>
+
+<section id="roi"><div class="wrap">
+ <span class="eyebrow">The math</span>
+ <h2 class="h sec-h">What are missed calls costing you?</h2>
+ <p class="sec-p">Move the sliders. Be conservative. It still pays for itself.</p>
+ <div class="roi">
+  <div class="card hud">
+   <label for="miss">Calls you miss per week <b id="vMiss">10</b></label><input type="range" id="miss" min="2" max="60" value="10">
+   <label for="tick">Average to-go ticket <b id="vTick">$35</b></label><input type="range" id="tick" min="12" max="90" value="35">
+   <label for="conv">Callers who'd have ordered <b id="vConv">70%</b></label><input type="range" id="conv" min="20" max="100" value="70">
+  </div>
+  <div class="out hud p"><span class="pill p" style="align-self:flex-start">Revenue you're leaving on the counter</span>
+   <div class="big" id="lost">$1,061</div><p>per month, every month.</p>
+   <div class="net">Contesta costs $297/mo · You keep <b id="net">$764</b></div></div>
+ </div>
+</div></section>
+
+<section id="pricing"><div class="wrap">
+ <span class="eyebrow">Pricing</span>
+ <h2 class="h sec-h">One plan. No per-order fees.</h2>
+ <div class="price">
+  <div class="pcard hud p reveal">
+   <span class="pill l">Contesta for restaurants</span>
+   <div class="amt">$297<small> /month</small></div>
+   <div class="note">$497 setup, <b>waived</b> with a 3-month start. 14-day free trial.</div>
+   <ul><li>Answers 24/7 in English &amp; Spanish</li><li>Up to 1,000 call minutes / month included</li><li>To-go orders texted to you or your kitchen tablet</li><li>Catering &amp; call-back requests</li><li>Call recordings + nightly recap</li><li>Menu &amp; hours updates anytime, by text</li><li>Keep your phone number</li></ul>
+   <span class="glowwrap"><a class="btn btn-red" href="#start">Start my free trial →</a></span>
+  </div>
+  <div class="pside">
+   <div class="box hud reveal"><h4>No commission. Ever.</h4><p>Apps charge 15–30% per order. Contesta is a flat monthly price, whether it takes 10 orders or 1,000.</p></div>
+   <div class="box hud reveal"><h4>Month-to-month after 3 months</h4><p>If it doesn't pay for itself, cancel with a text. No contracts to fight.</p></div>
+   <div class="box hud reveal"><h4>Extra minutes</h4><p>Very busy? Minutes past 1,000 are $0.15 each. Most taquerías never get close.</p></div>
+  </div>
+ </div>
+</div></section>
+
+<section id="faq" style="padding-top:20px"><div class="wrap">
+ <h2 class="h sec-h" style="text-align:center">Questions owners ask</h2>
+ <div class="faq">
+  <details><summary>Will my customers know they're talking to AI?</summary><p>Sofía sounds natural, but we never pretend she's a person. If a caller asks, she says she's the restaurant's virtual host. Most callers just care that someone picked up and got the order right.</p></details>
+  <details><summary>What if it gets an order wrong?</summary><p>Every order is read back with the total before it's sent, and every call is recorded so you can check. Week one runs only after hours, so you can see it work before you trust it with the rush.</p></details>
+  <details><summary>Do I need a new phone number or new equipment?</summary><p>No. You keep your number. We set up call forwarding so only the calls you miss (busy, no answer, closed) go to Contesta. Orders come to your phone by text.</p></details>
+  <details><summary>Does it work with my POS?</summary><p>Orders arrive as a clean text ticket today. Direct Clover, Square and Toast integrations are on the roadmap for restaurants that want them.</p></details>
+  <details><summary>Can it handle Spanish callers?</summary><p>Yes. It answers in the caller's language and switches mid-call if they do. It was built for kitchens where half the calls come in Spanish.</p></details>
+  <details><summary>How long does setup take?</summary><p>About three days. You send the menu, we build and test it with you, then turn on forwarding.</p></details>
+ </div>
+</div></section>
+
+<section id="start" class="final"><div class="bg"></div><div class="wrap">
+ <span class="term">&gt; ¡Ni una llamada perdida!</span>
+ <h2 class="h">Stay on the plancha.<br><span>We'll get the phone.</span></h2>
+ <p class="sec-p" style="margin:0 auto;color:#c9c2dc">Tell us about your restaurant. We'll build your free demo with your real menu so you can call it yourself before you pay a cent.</p>
+ <form class="lead" id="leadform">
+  <input required name="name" placeholder="Your name" aria-label="Your name"><input required name="restaurant" placeholder="Restaurant name" aria-label="Restaurant name">
+  <input required name="phone" type="tel" placeholder="Best phone number" aria-label="Best phone number"><input name="city" placeholder="City" aria-label="City">
+  <select name="lang" class="full" aria-label="Preferred language"><option>Prefer to talk in English</option><option>Prefiero hablar en español</option></select>
+  <span class="glowwrap full"><button class="btn btn-red" type="submit">Build my free demo →</button></span>
+ </form>
+ <p class="fine">14-day free trial · No credit card · We'll call or text you within one business day.</p>
+</div></section>
+
+<footer><div class="wrap"><span>© 2026 Contesta · Bilingual AI phone host for restaurants · <a href="tel:+18508992294" style="color:inherit">(850) 899-2294</a> · <a href="mailto:Brad@BradKizziah.com" style="color:inherit">Brad@BradKizziah.com</a></span><span>Built on open-source Pipecat · Taquería La Esperanza is a demo restaurant</span></div></footer>
+
+<script>
+// ---- CONFIG: where lead-form submissions go (set before launch) ----
+const LEAD_ENDPOINT = ""; // e.g. a free Formspree/Google Apps Script URL; empty = falls back to email
+const LEAD_EMAIL = "Brad@BradKizziah.com";
+
+// live-call mock
+const convo=[["c","Hola, ¿todavía están abiertos?"],["s","¡Sí! Abiertos hasta las 11. ¿Qué le preparamos?"],["c","Cuatro al pastor, dos de asada sin cebolla y dos horchatas."],["s","Son veinticuatro cincuenta. ¿A nombre de quién y para qué hora?"],["c","Maribel, para las ocho y media."],["s","¡Listo, Maribel! Ya está en la cocina."],["t",""]];
+const chat=document.getElementById('chat');let i=0;
+function step(){if(i>=convo.length){setTimeout(()=>{chat.innerHTML='';i=0;step()},4200);return}
+ const [w,t]=convo[i++];const el=document.createElement('div');
+ if(w==='t'){el.className='ticket';el.innerHTML='<b><span>✓ SENT TO KITCHEN</span><span>$24.50</span></b>4× al pastor · 2× asada (sin cebolla) · 2× horchata<br>Maribel · pickup 8:30 PM'}
+ else{el.className='b '+w;el.innerHTML='<em>'+(w==='c'?'Caller':'Sofía · Contesta')+'</em>'+t}
+ chat.appendChild(el);while(chat.children.length>6)chat.removeChild(chat.firstChild);setTimeout(step,w==='c'?1700:2100)}
+step();let s=0;setInterval(()=>{s++;document.getElementById('timer').textContent=String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},1000);
+
+// demo players
+document.querySelectorAll('.play').forEach(p=>{const a=new Audio(p.dataset.src);const b=p.querySelector('button'),bar=p.querySelector('i'),t=p.querySelector('span');
+ const fmt=x=>(x/60|0)+':'+String(Math.floor(x%60)).padStart(2,'0');
+ a.addEventListener('loadedmetadata',()=>t.textContent=fmt(a.duration));
+ a.addEventListener('timeupdate',()=>{bar.style.width=(a.currentTime/a.duration*100)+'%';t.textContent=fmt(a.duration-a.currentTime)});
+ a.addEventListener('ended',()=>{b.textContent='▶';bar.style.width='0'});
+ b.onclick=()=>{if(a.paused){window._cur&&window._cur!==a&&(window._cur.pause(),window._curb.textContent='▶');a.play();b.textContent='❚❚';window._cur=a;window._curb=b}else{a.pause();b.textContent='▶'}}});
+
+// ROI
+const $=id=>document.getElementById(id);
+function roi(){const m=+$('miss').value,k=+$('tick').value,c=+$('conv').value;$('vMiss').textContent=m;$('vTick').textContent='$'+k;$('vConv').textContent=c+'%';
+ const lost=Math.round(m*k*c/100*52/12);$('lost').textContent='$'+lost.toLocaleString();const n=lost-297;$('net').textContent=(n<0?'-$':'$')+Math.abs(n).toLocaleString()}
+['miss','tick','conv'].forEach(id=>$(id).addEventListener('input',roi));roi();
+
+// reveal on scroll
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('on');io.unobserve(e.target)}}),{threshold:.15});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+// lead form
+$('leadform').addEventListener('submit',async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));const btn=e.target.querySelector('button');
+ if(LEAD_ENDPOINT){try{await fetch(LEAD_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});btn.textContent='¡Gracias! We\'ll be in touch today.';btn.disabled=true;return}catch(err){}}
+ if(LEAD_EMAIL){location.href='mailto:'+LEAD_EMAIL+'?subject='+encodeURIComponent('Contesta demo: '+d.restaurant)+'&body='+encodeURIComponent(Object.entries(d).map(([k,v])=>k+': '+v).join('\n'))}
+ else{btn.textContent='Thanks! (form not connected yet)'}});
+</script>
+</body>
+</html>
